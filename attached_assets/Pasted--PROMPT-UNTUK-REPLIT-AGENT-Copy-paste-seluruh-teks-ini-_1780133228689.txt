@@ -1,0 +1,125 @@
+# PROMPT UNTUK REPLIT AGENT
+# Copy-paste seluruh teks ini ke Replit Agent
+
+---
+
+Buat aplikasi **Sistem Informasi E-Learning** berbasis PHP Native + MySQL sesuai spesifikasi berikut. Jangan gunakan framework (Laravel/CodeIgniter). Gunakan Bootstrap 5 untuk UI.
+
+## Tech Stack
+- PHP 8.x (native, tanpa framework)
+- MySQL dengan PDO (bukan mysqli)
+- Bootstrap 5.3 (CDN)
+- JavaScript vanilla untuk interaksi UI
+- Session-based authentication
+
+## Struktur Folder
+```
+elearning/
+├── config/
+│   ├── database.php      # koneksi PDO
+│   └── app.php           # BASE_URL, UPLOAD_PATH, konstanta
+├── includes/
+│   ├── auth.php          # cek session, isLoggedIn(), requireRole()
+│   ├── helpers.php       # redirect(), sanitize(), flash message
+│   └── upload.php        # handleUpload(), validateMime()
+├── layouts/
+│   ├── header.php
+│   ├── sidebar_admin.php
+│   ├── sidebar_guru.php
+│   ├── sidebar_siswa.php
+│   └── footer.php
+├── admin/
+│   ├── dashboard.php
+│   ├── users/ (index, create, edit, delete)
+│   ├── kelas/ (index, create, edit, delete)
+│   └── mapel/ (index, create, edit, delete)
+├── guru/
+│   ├── dashboard.php
+│   ├── materi/ (index, create, edit, delete)
+│   ├── tugas/ (index, create, edit, delete, submissions)
+│   ├── nilai/ (index, input, rekap)
+│   └── forum/ (index, detail, create)
+├── siswa/
+│   ├── dashboard.php
+│   ├── materi/ (index, detail)
+│   ├── tugas/ (index, kerjakan, detail)
+│   ├── nilai/ (index)
+│   └── forum/ (index, detail, create)
+├── uploads/
+│   ├── materi/
+│   ├── submissions/
+│   └── .htaccess
+├── assets/
+│   ├── css/style.css
+│   └── js/app.js
+├── database/
+│   └── elearning.sql
+├── index.php
+├── login.php
+└── logout.php
+```
+
+## Database (10 Tabel)
+Buat tabel berikut dengan relasi foreign key:
+1. `kelas` (id, nama_kelas, jurusan, tahun_ajaran)
+2. `users` (id, nama, email, password, role ENUM('admin','guru','siswa'), kelas_id FK, is_active)
+3. `mata_pelajaran` (id, nama_mapel, deskripsi, guru_id FK)
+4. `kelas_mapel` (id, kelas_id FK, mapel_id FK) — many-to-many
+5. `materi` (id, mapel_id FK, kelas_id FK, judul, deskripsi, tipe ENUM('file','link','teks'), file_path, link_url)
+6. `assignments` (id, mapel_id FK, kelas_id FK, judul, deskripsi, tipe ENUM('upload_file','essay_online'), nilai_maks, deadline)
+7. `submissions` (id, assignment_id FK, siswa_id FK, jawaban, file_path, nilai, feedback, submitted_at, dinilai_at) — UNIQUE(assignment_id, siswa_id)
+8. `forum_topics` (id, mapel_id FK, kelas_id FK, user_id FK, judul, isi)
+9. `forum_replies` (id, topic_id FK, user_id FK, isi)
+10. `notifications` (id, user_id FK, pesan, link, is_read)
+
+## Fitur Per Role
+
+### ADMIN
+- Login → dashboard dengan statistik (total user, kelas, mapel)
+- CRUD Users: tambah/edit/hapus admin, guru, siswa. Saat tambah siswa, assign ke kelas
+- CRUD Kelas: tambah/edit/hapus kelas + jurusan
+- CRUD Mata Pelajaran: tambah/edit/hapus mapel, assign guru, assign ke kelas
+
+### GURU
+- Dashboard: daftar mapel yang diampu, tugas mendekati deadline, tugas belum dinilai
+- CRUD Materi: upload file (PDF/DOC/PPT/gambar, max 20MB), tambah link, atau tulis konten teks
+- CRUD Tugas: buat tugas tipe "upload file" atau "essay online", set deadline
+- Lihat Submissions: per tugas, tampilkan daftar siswa + status (sudah/belum kumpul)
+- Input Nilai: buka jawaban/file siswa, input nilai (0-nilai_maks) + feedback
+- Rekap Nilai: tabel semua nilai siswa per mapel, tombol export CSV
+- CRUD Forum: buat topik, balas topik
+
+### SISWA
+- Dashboard: mapel yang diikuti, tugas mendekati deadline, notifikasi
+- Akses Materi: lihat daftar materi per mapel, preview/download file
+- Kerjakan Tugas: 
+  - Tipe essay: form textarea, submit sekali
+  - Tipe upload: upload file jawaban (PDF/DOC/gambar, max 10MB), submit sekali
+  - Tampilkan nilai + feedback jika sudah dinilai
+- Lihat Nilai: rekap semua nilai per mapel
+- Forum: buat topik baru, balas topik, edit/hapus postingan sendiri
+
+## Keamanan (WAJIB)
+- Semua query database wajib pakai PDO prepared statement (BUKAN query string langsung)
+- Password pakai password_hash() dan password_verify()
+- Setiap halaman cek session di bagian atas: jika belum login redirect ke login.php
+- Cek role di setiap halaman: admin tidak bisa akses /guru/, dst
+- File upload: validasi MIME type (bukan hanya ekstensi), rename file dengan uniqid()
+- Folder uploads/ tidak boleh bisa diakses langsung via browser (tambahkan .htaccess)
+
+## UI/UX
+- Gunakan Bootstrap 5.3 via CDN
+- Sidebar navigasi berbeda untuk setiap role
+- Tabel data dengan Bootstrap table-striped
+- Form menggunakan Bootstrap form-control
+- Alert/flash message untuk sukses dan error
+- Tombol hapus dengan konfirmasi JavaScript
+
+## Data Awal (Seed)
+Buat data awal di elearning.sql:
+- 1 akun admin (admin@elearning.com / password123)
+- 2 akun guru (guru1@elearning.com, guru2@elearning.com / password123)
+- 3 akun siswa (siswa1-3@elearning.com / password123)
+- 3 kelas, 3 mata pelajaran, assign mapel ke kelas
+
+Mulai dari: database.php → auth.php → login.php → lalu panel admin → guru → siswa secara berurutan.
