@@ -1,22 +1,25 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: E-Learning System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: admin
+  - name: guru
+  - name: siswa
+  - name: forum
+  - name: notifications
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +27,1551 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # ── AUTH ─────────────────────────────────────────────────────────────────
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthUser"
+        "401":
+          description: Unauthorized
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  # ── ADMIN STATS ──────────────────────────────────────────────────────────
+  /admin/stats:
+    get:
+      operationId: getAdminStats
+      tags: [admin]
+      summary: Dashboard statistics
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  # ── ADMIN USERS ──────────────────────────────────────────────────────────
+  /admin/users:
+    get:
+      operationId: listUsers
+      tags: [admin]
+      summary: List all users
+      parameters:
+        - name: role
+          in: query
+          schema:
+            type: string
+            enum: [admin, guru, siswa]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/User"
+    post:
+      operationId: createUser
+      tags: [admin]
+      summary: Create user
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /admin/users/{id}:
+    get:
+      operationId: getUser
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    put:
+      operationId: updateUser
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+    delete:
+      operationId: deleteUser
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ── ADMIN KELAS ──────────────────────────────────────────────────────────
+  /admin/kelas:
+    get:
+      operationId: listKelas
+      tags: [admin]
+      summary: List all kelas
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Kelas"
+    post:
+      operationId: createKelas
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KelasInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Kelas"
+
+  /admin/kelas/{id}:
+    get:
+      operationId: getKelas
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Kelas"
+    put:
+      operationId: updateKelas
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KelasInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Kelas"
+    delete:
+      operationId: deleteKelas
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ── ADMIN MATA PELAJARAN ─────────────────────────────────────────────────
+  /admin/mapel:
+    get:
+      operationId: listMapel
+      tags: [admin]
+      summary: List all mata pelajaran
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MataPelajaran"
+    post:
+      operationId: createMapel
+      tags: [admin]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapelInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MataPelajaran"
+
+  /admin/mapel/{id}:
+    get:
+      operationId: getMapel
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MataPelajaran"
+    put:
+      operationId: updateMapel
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MapelInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MataPelajaran"
+    delete:
+      operationId: deleteMapel
+      tags: [admin]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/mapel/{id}/kelas:
+    post:
+      operationId: assignMapelToKelas
+      tags: [admin]
+      summary: Assign mapel to kelas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KelasMapelInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ── GURU DASHBOARD ───────────────────────────────────────────────────────
+  /guru/dashboard:
+    get:
+      operationId: getGuruDashboard
+      tags: [guru]
+      summary: Guru dashboard data
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/GuruDashboard"
+
+  # ── MATERI ───────────────────────────────────────────────────────────────
+  /guru/materi:
+    get:
+      operationId: listMateri
+      tags: [guru]
+      parameters:
+        - name: mapel_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Materi"
+    post:
+      operationId: createMateri
+      tags: [guru]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MateriInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Materi"
+
+  /guru/materi/{id}:
+    get:
+      operationId: getMateri
+      tags: [guru]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Materi"
+    put:
+      operationId: updateMateri
+      tags: [guru]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MateriUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Materi"
+    delete:
+      operationId: deleteMateri
+      tags: [guru]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ── TUGAS ────────────────────────────────────────────────────────────────
+  /guru/tugas:
+    get:
+      operationId: listTugas
+      tags: [guru]
+      parameters:
+        - name: mapel_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Assignment"
+    post:
+      operationId: createTugas
+      tags: [guru]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+
+  /guru/tugas/{id}:
+    get:
+      operationId: getTugas
+      tags: [guru]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    put:
+      operationId: updateTugas
+      tags: [guru]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AssignmentUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Assignment"
+    delete:
+      operationId: deleteTugas
+      tags: [guru]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /guru/tugas/{id}/submissions:
+    get:
+      operationId: getTugasSubmissions
+      tags: [guru]
+      summary: List submissions for a tugas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Submission"
+
+  # ── NILAI ────────────────────────────────────────────────────────────────
+  /guru/submissions/{id}/nilai:
+    put:
+      operationId: inputNilai
+      tags: [guru]
+      summary: Input nilai for a submission
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/NilaiInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Submission"
+
+  /guru/nilai/rekap/{mapelId}:
+    get:
+      operationId: getRekapNilai
+      tags: [guru]
+      summary: Rekap nilai per mapel
+      parameters:
+        - name: mapelId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/RekapNilai"
+
+  # ── SISWA DASHBOARD ──────────────────────────────────────────────────────
+  /siswa/dashboard:
+    get:
+      operationId: getSiswaDashboard
+      tags: [siswa]
+      summary: Siswa dashboard
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SiswaDashboard"
+
+  # ── SISWA MATERI ─────────────────────────────────────────────────────────
+  /siswa/materi:
+    get:
+      operationId: getSiswaMateri
+      tags: [siswa]
+      parameters:
+        - name: mapel_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Materi"
+
+  /siswa/materi/{id}:
+    get:
+      operationId: getSiswaMateriDetail
+      tags: [siswa]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Materi"
+
+  # ── SISWA TUGAS ──────────────────────────────────────────────────────────
+  /siswa/tugas:
+    get:
+      operationId: getSiswaTugas
+      tags: [siswa]
+      parameters:
+        - name: mapel_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SiswaTugasItem"
+
+  /siswa/tugas/{id}/submit:
+    post:
+      operationId: submitTugas
+      tags: [siswa]
+      summary: Submit jawaban tugas
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubmissionInput"
+      responses:
+        "201":
+          description: Submitted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Submission"
+
+  # ── SISWA NILAI ──────────────────────────────────────────────────────────
+  /siswa/nilai:
+    get:
+      operationId: getSiswaNilai
+      tags: [siswa]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/NilaiSiswa"
+
+  # ── FORUM TOPICS ─────────────────────────────────────────────────────────
+  /forum/topics:
+    get:
+      operationId: listForumTopics
+      tags: [forum]
+      parameters:
+        - name: mapel_id
+          in: query
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ForumTopic"
+    post:
+      operationId: createForumTopic
+      tags: [forum]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForumTopicInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForumTopic"
+
+  /forum/topics/{id}:
+    get:
+      operationId: getForumTopic
+      tags: [forum]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForumTopicDetail"
+    put:
+      operationId: updateForumTopic
+      tags: [forum]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForumTopicUpdate"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForumTopic"
+    delete:
+      operationId: deleteForumTopic
+      tags: [forum]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /forum/topics/{id}/replies:
+    post:
+      operationId: createForumReply
+      tags: [forum]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForumReplyInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForumReply"
+
+  /forum/replies/{id}:
+    put:
+      operationId: updateForumReply
+      tags: [forum]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ForumReplyInput"
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ForumReply"
+    delete:
+      operationId: deleteForumReply
+      tags: [forum]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # ── NOTIFICATIONS ────────────────────────────────────────────────────────
+  /notifications:
+    get:
+      operationId: listNotifications
+      tags: [notifications]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Notification"
+
+  /notifications/{id}/read:
+    put:
+      operationId: markNotificationRead
+      tags: [notifications]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /notifications/read-all:
+    put:
+      operationId: markAllNotificationsRead
+      tags: [notifications]
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: string
+
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    # ── AUTH ──────────────────────────────────────────────────────────────
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AuthUser:
+      type: object
+      required: [id, nama, email, role]
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, guru, siswa]
+        kelas_id:
+          type: ["integer", "null"]
+
+    # ── KELAS ─────────────────────────────────────────────────────────────
+    Kelas:
+      type: object
+      required: [id, nama_kelas, jurusan, tahun_ajaran]
+      properties:
+        id:
+          type: integer
+        nama_kelas:
+          type: string
+        jurusan:
+          type: string
+        tahun_ajaran:
+          type: string
+        jumlah_siswa:
+          type: integer
+        created_at:
+          type: string
+
+    KelasInput:
+      type: object
+      required: [nama_kelas, jurusan, tahun_ajaran]
+      properties:
+        nama_kelas:
+          type: string
+        jurusan:
+          type: string
+        tahun_ajaran:
+          type: string
+
+    # ── USER ──────────────────────────────────────────────────────────────
+    User:
+      type: object
+      required: [id, nama, email, role, is_active]
+      properties:
+        id:
+          type: integer
+        nama:
+          type: string
+        email:
+          type: string
+        role:
+          type: string
+          enum: [admin, guru, siswa]
+        kelas_id:
+          type: ["integer", "null"]
+        kelas_nama:
+          type: ["string", "null"]
+        is_active:
+          type: integer
+        created_at:
+          type: string
+
+    UserInput:
+      type: object
+      required: [nama, email, password, role]
+      properties:
+        nama:
+          type: string
+        email:
+          type: string
+        password:
+          type: string
+        role:
+          type: string
+          enum: [admin, guru, siswa]
+        kelas_id:
+          type: ["integer", "null"]
+
+    UserUpdate:
+      type: object
+      properties:
+        nama:
+          type: string
+        email:
+          type: string
+        password:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [admin, guru, siswa]
+        kelas_id:
+          type: ["integer", "null"]
+        is_active:
+          type: integer
+
+    # ── MATA PELAJARAN ────────────────────────────────────────────────────
+    MataPelajaran:
+      type: object
+      required: [id, nama_mapel, guru_id]
+      properties:
+        id:
+          type: integer
+        nama_mapel:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        guru_id:
+          type: integer
+        guru_nama:
+          type: ["string", "null"]
+        kelas_list:
+          type: array
+          items:
+            $ref: "#/components/schemas/Kelas"
+        created_at:
+          type: string
+
+    MapelInput:
+      type: object
+      required: [nama_mapel, guru_id]
+      properties:
+        nama_mapel:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        guru_id:
+          type: integer
+        kelas_ids:
+          type: array
+          items:
+            type: integer
+
+    KelasMapelInput:
+      type: object
+      required: [kelas_ids]
+      properties:
+        kelas_ids:
+          type: array
+          items:
+            type: integer
+
+    # ── ADMIN STATS ───────────────────────────────────────────────────────
+    AdminStats:
+      type: object
+      required: [total_siswa, total_guru, total_kelas, total_mapel]
+      properties:
+        total_siswa:
+          type: integer
+        total_guru:
+          type: integer
+        total_kelas:
+          type: integer
+        total_mapel:
+          type: integer
+        recent_users:
+          type: array
+          items:
+            $ref: "#/components/schemas/User"
+
+    # ── MATERI ────────────────────────────────────────────────────────────
+    Materi:
+      type: object
+      required: [id, mapel_id, kelas_id, judul, tipe]
+      properties:
+        id:
+          type: integer
+        mapel_id:
+          type: integer
+        mapel_nama:
+          type: ["string", "null"]
+        kelas_id:
+          type: integer
+        kelas_nama:
+          type: ["string", "null"]
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        tipe:
+          type: string
+          enum: [file, link, teks]
+        file_path:
+          type: ["string", "null"]
+        link_url:
+          type: ["string", "null"]
+        konten_teks:
+          type: ["string", "null"]
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    MateriInput:
+      type: object
+      required: [mapel_id, kelas_id, judul, tipe]
+      properties:
+        mapel_id:
+          type: integer
+        kelas_id:
+          type: integer
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        tipe:
+          type: string
+          enum: [file, link, teks]
+        file_path:
+          type: ["string", "null"]
+        link_url:
+          type: ["string", "null"]
+        konten_teks:
+          type: ["string", "null"]
+
+    MateriUpdate:
+      type: object
+      properties:
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        tipe:
+          type: string
+          enum: [file, link, teks]
+        file_path:
+          type: ["string", "null"]
+        link_url:
+          type: ["string", "null"]
+        konten_teks:
+          type: ["string", "null"]
+
+    # ── ASSIGNMENT ────────────────────────────────────────────────────────
+    Assignment:
+      type: object
+      required: [id, mapel_id, kelas_id, judul, tipe, nilai_maks, deadline]
+      properties:
+        id:
+          type: integer
+        mapel_id:
+          type: integer
+        mapel_nama:
+          type: ["string", "null"]
+        kelas_id:
+          type: integer
+        kelas_nama:
+          type: ["string", "null"]
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        tipe:
+          type: string
+          enum: [upload_file, essay_online]
+        nilai_maks:
+          type: integer
+        deadline:
+          type: string
+        total_submissions:
+          type: integer
+        dinilai_count:
+          type: integer
+        created_at:
+          type: string
+
+    AssignmentInput:
+      type: object
+      required: [mapel_id, kelas_id, judul, tipe, nilai_maks, deadline]
+      properties:
+        mapel_id:
+          type: integer
+        kelas_id:
+          type: integer
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        tipe:
+          type: string
+          enum: [upload_file, essay_online]
+        nilai_maks:
+          type: integer
+        deadline:
+          type: string
+
+    AssignmentUpdate:
+      type: object
+      properties:
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        nilai_maks:
+          type: integer
+        deadline:
+          type: string
+
+    # ── SUBMISSION ────────────────────────────────────────────────────────
+    Submission:
+      type: object
+      required: [id, assignment_id, siswa_id]
+      properties:
+        id:
+          type: integer
+        assignment_id:
+          type: integer
+        siswa_id:
+          type: integer
+        siswa_nama:
+          type: ["string", "null"]
+        jawaban:
+          type: ["string", "null"]
+        file_path:
+          type: ["string", "null"]
+        nilai:
+          type: ["integer", "null"]
+        feedback:
+          type: ["string", "null"]
+        submitted_at:
+          type: string
+        dinilai_at:
+          type: ["string", "null"]
+
+    SubmissionInput:
+      type: object
+      properties:
+        jawaban:
+          type: ["string", "null"]
+        file_path:
+          type: ["string", "null"]
+
+    NilaiInput:
+      type: object
+      required: [nilai]
+      properties:
+        nilai:
+          type: integer
+        feedback:
+          type: ["string", "null"]
+
+    # ── GURU DASHBOARD ────────────────────────────────────────────────────
+    GuruDashboard:
+      type: object
+      required: [mapel_list, upcoming_deadlines, ungraded_count]
+      properties:
+        mapel_list:
+          type: array
+          items:
+            $ref: "#/components/schemas/MataPelajaran"
+        upcoming_deadlines:
+          type: array
+          items:
+            $ref: "#/components/schemas/Assignment"
+        ungraded_count:
+          type: integer
+
+    # ── SISWA DASHBOARD ───────────────────────────────────────────────────
+    SiswaDashboard:
+      type: object
+      required: [mapel_list, upcoming_tugas, notifications]
+      properties:
+        mapel_list:
+          type: array
+          items:
+            $ref: "#/components/schemas/MataPelajaran"
+        upcoming_tugas:
+          type: array
+          items:
+            $ref: "#/components/schemas/SiswaTugasItem"
+        notifications:
+          type: array
+          items:
+            $ref: "#/components/schemas/Notification"
+
+    SiswaTugasItem:
+      type: object
+      required: [id, judul, tipe, deadline, mapel_nama, nilai_maks]
+      properties:
+        id:
+          type: integer
+        judul:
+          type: string
+        deskripsi:
+          type: ["string", "null"]
+        tipe:
+          type: string
+          enum: [upload_file, essay_online]
+        deadline:
+          type: string
+        mapel_id:
+          type: integer
+        mapel_nama:
+          type: ["string", "null"]
+        kelas_id:
+          type: integer
+        nilai_maks:
+          type: integer
+        submission:
+          $ref: "#/components/schemas/Submission"
+
+    # ── REKAP NILAI ───────────────────────────────────────────────────────
+    RekapNilai:
+      type: object
+      required: [siswa_id, siswa_nama]
+      properties:
+        siswa_id:
+          type: integer
+        siswa_nama:
+          type: string
+        nilai_list:
+          type: array
+          items:
+            $ref: "#/components/schemas/NilaiSiswa"
+        rata_rata:
+          type: ["number", "null"]
+
+    NilaiSiswa:
+      type: object
+      required: [assignment_id, judul_tugas]
+      properties:
+        assignment_id:
+          type: integer
+        judul_tugas:
+          type: string
+        mapel_nama:
+          type: ["string", "null"]
+        nilai_maks:
+          type: integer
+        nilai:
+          type: ["integer", "null"]
+        feedback:
+          type: ["string", "null"]
+        dinilai_at:
+          type: ["string", "null"]
+
+    # ── FORUM ─────────────────────────────────────────────────────────────
+    ForumTopic:
+      type: object
+      required: [id, mapel_id, kelas_id, user_id, judul, isi]
+      properties:
+        id:
+          type: integer
+        mapel_id:
+          type: integer
+        mapel_nama:
+          type: ["string", "null"]
+        kelas_id:
+          type: integer
+        user_id:
+          type: integer
+        user_nama:
+          type: ["string", "null"]
+        user_role:
+          type: ["string", "null"]
+        judul:
+          type: string
+        isi:
+          type: string
+        reply_count:
+          type: integer
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    ForumTopicDetail:
+      type: object
+      required: [id, mapel_id, kelas_id, user_id, judul, isi, replies]
+      properties:
+        id:
+          type: integer
+        mapel_id:
+          type: integer
+        mapel_nama:
+          type: ["string", "null"]
+        kelas_id:
+          type: integer
+        user_id:
+          type: integer
+        user_nama:
+          type: ["string", "null"]
+        user_role:
+          type: ["string", "null"]
+        judul:
+          type: string
+        isi:
+          type: string
+        replies:
+          type: array
+          items:
+            $ref: "#/components/schemas/ForumReply"
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    ForumTopicInput:
+      type: object
+      required: [mapel_id, kelas_id, judul, isi]
+      properties:
+        mapel_id:
+          type: integer
+        kelas_id:
+          type: integer
+        judul:
+          type: string
+        isi:
+          type: string
+
+    ForumTopicUpdate:
+      type: object
+      properties:
+        judul:
+          type: string
+        isi:
+          type: string
+
+    ForumReply:
+      type: object
+      required: [id, topic_id, user_id, isi]
+      properties:
+        id:
+          type: integer
+        topic_id:
+          type: integer
+        user_id:
+          type: integer
+        user_nama:
+          type: ["string", "null"]
+        user_role:
+          type: ["string", "null"]
+        isi:
+          type: string
+        created_at:
+          type: string
+        updated_at:
+          type: string
+
+    ForumReplyInput:
+      type: object
+      required: [isi]
+      properties:
+        isi:
+          type: string
+
+    # ── NOTIFICATIONS ─────────────────────────────────────────────────────
+    Notification:
+      type: object
+      required: [id, user_id, pesan, is_read]
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        pesan:
+          type: string
+        link:
+          type: ["string", "null"]
+        is_read:
+          type: integer
+        created_at:
+          type: string
