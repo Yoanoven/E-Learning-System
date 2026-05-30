@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Router as WouterRouter, Redirect } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -30,15 +30,39 @@ import SiswaNilai from "@/pages/siswa-nilai";
 // Shared
 import ForumTopics from "@/pages/forum-topics";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: false,
+    },
+  },
+});
 
-function ProtectedRoute({ component: Component, allowedRoles }: { component: any, allowedRoles: string[] }) {
+function ProtectedRoute({
+  component: Component,
+  allowedRoles,
+}: {
+  component: React.ComponentType;
+  allowedRoles: string[];
+}) {
   const { user, isLoading } = useAuth();
 
-  if (isLoading) return <div>Loading...</div>;
-  
-  if (!user || !allowedRoles.includes(user.role)) {
-    return <NotFound />;
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-muted-foreground">Memuat...</div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return <Redirect to="/login" />;
+  }
+
+  if (!allowedRoles.includes(user.role)) {
+    if (user.role === "admin") return <Redirect to="/admin" />;
+    if (user.role === "guru") return <Redirect to="/guru" />;
+    return <Redirect to="/siswa" />;
   }
 
   return (
@@ -48,11 +72,33 @@ function ProtectedRoute({ component: Component, allowedRoles }: { component: any
   );
 }
 
+function RootRedirect() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-muted-foreground">Memuat...</div>
+      </div>
+    );
+  }
+
+  if (!user) return <Redirect to="/login" />;
+  if (user.role === "admin") return <Redirect to="/admin" />;
+  if (user.role === "guru") return <Redirect to="/guru" />;
+  return <Redirect to="/siswa" />;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      
+
+      {/* Root — redirect based on session */}
+      <Route path="/">
+        {() => <RootRedirect />}
+      </Route>
+
       {/* Admin Routes */}
       <Route path="/admin">
         {() => <ProtectedRoute component={AdminDashboard} allowedRoles={["admin"]} />}
@@ -69,22 +115,22 @@ function Router() {
 
       {/* Guru Routes */}
       <Route path="/guru">
-        {() => <ProtectedRoute component={GuruDashboard} allowedRoles={["guru"]} />}
+        {() => <ProtectedRoute component={GuruDashboard} allowedRoles={["guru", "admin"]} />}
       </Route>
       <Route path="/guru/materi">
-        {() => <ProtectedRoute component={GuruMateri} allowedRoles={["guru"]} />}
+        {() => <ProtectedRoute component={GuruMateri} allowedRoles={["guru", "admin"]} />}
       </Route>
       <Route path="/guru/tugas">
-        {() => <ProtectedRoute component={GuruTugas} allowedRoles={["guru"]} />}
+        {() => <ProtectedRoute component={GuruTugas} allowedRoles={["guru", "admin"]} />}
       </Route>
       <Route path="/guru/tugas/:id/submissions">
-        {() => <ProtectedRoute component={GuruSubmissions} allowedRoles={["guru"]} />}
+        {() => <ProtectedRoute component={GuruSubmissions} allowedRoles={["guru", "admin"]} />}
       </Route>
       <Route path="/guru/nilai">
-        {() => <ProtectedRoute component={GuruNilai} allowedRoles={["guru"]} />}
+        {() => <ProtectedRoute component={GuruNilai} allowedRoles={["guru", "admin"]} />}
       </Route>
       <Route path="/guru/forum">
-        {() => <ProtectedRoute component={ForumTopics} allowedRoles={["guru"]} />}
+        {() => <ProtectedRoute component={ForumTopics} allowedRoles={["guru", "admin"]} />}
       </Route>
 
       {/* Siswa Routes */}
@@ -107,9 +153,6 @@ function Router() {
         {() => <ProtectedRoute component={ForumTopics} allowedRoles={["siswa"]} />}
       </Route>
 
-      <Route path="/">
-        <Login />
-      </Route>
       <Route component={NotFound} />
     </Switch>
   );

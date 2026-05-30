@@ -32,6 +32,10 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const isProduction = process.env.NODE_ENV === "production";
+
+app.set("trust proxy", 1);
+
 app.use(
   session({
     secret: process.env.SESSION_SECRET || "elearning-dev-secret-change-in-prod",
@@ -40,7 +44,8 @@ app.use(
     cookie: {
       httpOnly: true,
       maxAge: 2 * 60 * 60 * 1000, // 2 hours
-      sameSite: "lax",
+      sameSite: isProduction ? "none" : "lax",
+      secure: isProduction,
     },
   }),
 );

@@ -17,32 +17,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const { data: user, isLoading, error } = useGetMe({
     query: {
       retry: false,
+      staleTime: 30_000,
     },
   });
 
   useEffect(() => {
-    if (!isLoading) {
-      if (error && location !== "/login") {
-        setLocation("/login");
-      } else if (user && location === "/login") {
-        if (user.role === "admin") setLocation("/admin");
-        else if (user.role === "guru") setLocation("/guru");
-        else if (user.role === "siswa") setLocation("/siswa");
-      }
+    if (isLoading) return;
+
+    const onPublicPage = location === "/login" || location === "/";
+
+    if (error && !onPublicPage) {
+      setLocation("/login");
     }
   }, [user, isLoading, error, location, setLocation]);
 
   return (
-    <AuthContext.Provider value={{ user, isLoading }}>
+    <AuthContext.Provider value={{ user: user ?? null, isLoading }}>
       {children}
     </AuthContext.Provider>
   );
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
-  if (!context) {
-    throw new Error("useAuth must be used within an AuthProvider");
-  }
-  return context;
+  return useContext(AuthContext);
 }

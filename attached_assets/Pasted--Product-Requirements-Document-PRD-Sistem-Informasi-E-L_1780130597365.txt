@@ -1,0 +1,222 @@
+# Product Requirements Document (PRD)
+## Sistem Informasi E-Learning Berbasis Website
+
+**Versi:** 1.0  
+**Tanggal:** 2025  
+**Tech Stack:** PHP Native, MySQL, HTML, CSS, JavaScript  
+**Tim:** Tugas Akhir Pemrograman Web
+
+---
+
+## 1. Ringkasan Produk
+
+Sistem Informasi E-Learning adalah platform pembelajaran berbasis web yang memungkinkan institusi pendidikan (sekolah/kampus) mengelola proses belajar-mengajar secara digital. Sistem ini mencakup manajemen pengguna, distribusi materi, pengumpulan tugas, forum diskusi, dan pengelolaan nilai — semuanya dalam satu platform terintegrasi dengan database MySQL.
+
+---
+
+## 2. Tujuan Produk
+
+- Memudahkan guru dalam mendistribusikan materi dan mengelola tugas siswa
+- Memudahkan siswa mengakses materi, mengumpulkan tugas, dan berdiskusi
+- Memudahkan admin mengelola seluruh entitas sistem (user, kelas, mata pelajaran)
+- Menyediakan sistem penilaian digital yang transparan dan terstruktur
+
+---
+
+## 3. Aktor / Hak Akses
+
+| Role | Deskripsi |
+|---|---|
+| **Admin** | Superuser — mengelola seluruh entitas sistem |
+| **Guru** | Mengelola konten pembelajaran untuk mata pelajaran yang diampu |
+| **Siswa** | Mengakses dan mengikuti proses pembelajaran |
+
+---
+
+## 4. Spesifikasi Fitur Detail
+
+### 4.1 AUTENTIKASI (Semua Role)
+
+**F-AUTH-01 — Login**
+- Form: email + password
+- Validasi: cek role dari tabel `users`, redirect ke dashboard sesuai role
+- Session: simpan `user_id`, `role`, `nama` ke `$_SESSION`
+- Keamanan: password_hash / password_verify, proteksi SQL injection via PDO
+
+**F-AUTH-02 — Logout**
+- Destroy session, redirect ke halaman login
+
+**F-AUTH-03 — Proteksi Halaman**
+- Setiap halaman cek session, redirect jika belum login
+- Cek role, redirect jika akses halaman yang tidak sesuai
+
+---
+
+### 4.2 MODUL ADMIN
+
+**F-ADM-01 — Dashboard Admin**
+- Tampilkan statistik: total siswa, guru, kelas, mata pelajaran
+- Tampilkan daftar user terbaru
+
+**F-ADM-02 — CRUD Users**
+- **Create:** Form tambah user (nama, email, password, role, kelas_id untuk siswa)
+- **Read:** Tabel daftar semua user dengan filter by role
+- **Update:** Edit data user, reset password
+- **Delete:** Nonaktifkan / hapus user (soft delete via kolom `is_active`)
+- Subfitur: Assign siswa ke kelas saat create/edit
+
+**F-ADM-03 — CRUD Kelas**
+- **Create:** Form tambah kelas (nama_kelas, jurusan, tahun_ajaran)
+- **Read:** Tabel daftar kelas + jumlah siswa
+- **Update:** Edit nama kelas / jurusan
+- **Delete:** Hapus kelas (validasi: kelas tidak boleh dihapus jika masih ada siswa)
+
+**F-ADM-04 — CRUD Mata Pelajaran**
+- **Create:** Form tambah mapel (nama_mapel, deskripsi, assign guru)
+- **Read:** Tabel daftar mapel + nama guru pengampu
+- **Update:** Edit mapel, ganti guru pengampu
+- **Delete:** Hapus mapel
+- Subfitur: Assign mapel ke kelas tertentu (relasi `kelas_mapel`)
+
+---
+
+### 4.3 MODUL GURU
+
+**F-GRU-01 — Dashboard Guru**
+- Tampilkan daftar mata pelajaran yang diampu
+- Tampilkan tugas yang akan deadline
+- Tampilkan tugas yang belum dinilai (jumlah)
+
+**F-GRU-02 — CRUD Materi**
+- **Create:** Form upload materi (judul, deskripsi, tipe: file/link/teks, mapel_id, kelas_id)
+  - File yang diterima: PDF, DOC, DOCX, PPT, PPTX, MP4, gambar
+  - Limit ukuran file: 20MB
+- **Read:** Daftar materi per mapel, dengan info tanggal upload
+- **Update:** Edit judul/deskripsi, ganti file
+- **Delete:** Hapus materi + file fisiknya dari server
+
+**F-GRU-03 — CRUD Tugas (Assignment)**
+- **Create:** Form buat tugas (judul, deskripsi/soal, mapel_id, kelas_id, deadline, tipe: upload_file / essay_online, nilai_maks)
+- **Read:** Daftar tugas per mapel + status pengumpulan siswa (berapa yang sudah/belum)
+- **Update:** Edit tugas (jika belum ada yang submit)
+- **Delete:** Hapus tugas
+
+**F-GRU-04 — CRUD Forum**
+- **Create:** Buat topik forum baru untuk kelas/mapel tertentu
+- **Read:** Daftar topik + jumlah reply
+- **Update:** Edit topik yang dibuat sendiri
+- **Delete:** Hapus topik (semua reply ikut terhapus)
+- Subfitur: Reply pada topik yang ada
+
+**F-GRU-05 — Manajemen Nilai**
+- **Read:** Lihat semua pengumpulan tugas per tugas tertentu
+- **Update (Input Nilai):** Buka file/jawaban siswa, input nilai (0—nilai_maks), tambah feedback/komentar
+- **Read Rekap:** Tabel rekap nilai semua siswa per mapel
+- **Export:** Export rekap nilai ke CSV
+
+---
+
+### 4.4 MODUL SISWA
+
+**F-SIS-01 — Dashboard Siswa**
+- Tampilkan kelas dan mapel yang diikuti
+- Tampilkan tugas yang mendekati deadline (belum dikerjakan)
+- Tampilkan notifikasi: materi baru, tugas baru
+
+**F-SIS-02 — Akses Materi**
+- **Read:** Daftar materi per mapel yang diikuti siswa
+- Buka/preview file langsung di browser (PDF, gambar)
+- Download file materi
+- Akses link eksternal
+
+**F-SIS-03 — Pengerjaan Tugas**
+- **Read:** Daftar tugas per mapel + status (belum dikerjakan / sudah dikumpulkan / sudah dinilai)
+- **Create (Submit Essay):** Form textarea untuk tugas tipe essay online
+- **Create (Upload File):** Upload file jawaban (PDF, DOC, DOCX, gambar), limit 10MB
+- Satu tugas hanya bisa disubmit sekali (cek duplikat di tabel `submissions`)
+- Tampilkan nilai + feedback dari guru jika sudah dinilai
+
+**F-SIS-04 — Forum Diskusi**
+- **Read:** Daftar topik forum per mapel
+- **Create:** Buat topik baru di forum mapel yang diikuti
+- **Create Reply:** Balas topik yang ada
+- **Update:** Edit postingan sendiri
+- **Delete:** Hapus postingan sendiri
+
+**F-SIS-05 — Lihat Nilai**
+- Tabel semua nilai per mapel
+- Detail: nama tugas, nilai yang didapat, nilai maksimal, feedback guru, tanggal dinilai
+
+---
+
+## 5. Kebutuhan Non-Fungsional
+
+| Aspek | Kebutuhan |
+|---|---|
+| **Keamanan** | Password di-hash (bcrypt), PDO prepared statements, session validation di setiap halaman |
+| **Upload File** | Validasi tipe MIME (bukan hanya ekstensi), rename file dengan uniqid() |
+| **UI** | Responsive (Bootstrap 5), sidebar navigasi per role |
+| **Database** | MySQL, relasi FK dengan ON DELETE CASCADE/RESTRICT sesuai konteks |
+| **Session** | Satu login per browser, session timeout 2 jam |
+
+---
+
+## 6. Alur Utama Sistem (User Flow)
+
+### Alur Upload + Submit Tugas:
+1. Guru buat tugas → simpan ke tabel `assignments`
+2. Siswa buka daftar tugas → klik "Kerjakan"
+3. Siswa upload file / isi essay → simpan ke tabel `submissions` + file ke folder `uploads/submissions/`
+4. Guru buka daftar submission → klik submission siswa → lihat file/jawaban → input nilai
+5. Nilai tersimpan di kolom `nilai` pada tabel `submissions`
+6. Siswa buka halaman nilai → nilai tampil
+
+### Alur Forum:
+1. Guru/Siswa buat topik → simpan ke `forum_topics`
+2. Siapapun dalam kelas yang sama bisa reply → simpan ke `forum_replies`
+3. Pembuat bisa edit/hapus postingan sendiri
+
+---
+
+## 7. Halaman yang Perlu Dibuat
+
+### Halaman Publik
+- `index.php` — Redirect ke login
+- `login.php` — Form login
+
+### Panel Admin (`/admin/`)
+- `dashboard.php`
+- `users/index.php`, `users/create.php`, `users/edit.php`
+- `kelas/index.php`, `kelas/create.php`, `kelas/edit.php`
+- `mapel/index.php`, `mapel/create.php`, `mapel/edit.php`
+
+### Panel Guru (`/guru/`)
+- `dashboard.php`
+- `materi/index.php`, `materi/create.php`, `materi/edit.php`
+- `tugas/index.php`, `tugas/create.php`, `tugas/edit.php`, `tugas/submissions.php`
+- `nilai/index.php`, `nilai/input.php`, `nilai/rekap.php`
+- `forum/index.php`, `forum/detail.php`, `forum/create.php`
+
+### Panel Siswa (`/siswa/`)
+- `dashboard.php`
+- `materi/index.php`, `materi/detail.php`
+- `tugas/index.php`, `tugas/kerjakan.php`, `tugas/detail.php`
+- `nilai/index.php`
+- `forum/index.php`, `forum/detail.php`
+
+---
+
+## 8. Acceptance Criteria (Definition of Done)
+
+- [ ] Semua CRUD berfungsi tanpa error
+- [ ] Login redirect ke dashboard role yang benar
+- [ ] Halaman terproteksi — tidak bisa diakses tanpa login dan role yang sesuai
+- [ ] File upload tersimpan di server dan bisa didownload
+- [ ] Guru bisa input nilai dan siswa bisa melihatnya
+- [ ] Forum bisa dibuat dan dibalas oleh guru maupun siswa
+- [ ] Tidak ada SQL injection (semua query via PDO prepared statement)
+- [ ] Tampilan responsive di desktop dan mobile
+
+---
+
+*PRD ini siap dimasukkan ke Replit Agent dengan instruksi: "Buat aplikasi e-learning PHP Native + MySQL sesuai PRD berikut. Gunakan Bootstrap 5 untuk UI. Struktur folder MVC manual. Semua query menggunakan PDO."*
